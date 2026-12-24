@@ -1,0 +1,9 @@
+streamlit==1.37.1
+numpy
+opencv-python-headless
+tensorflow
+joblib
+matplotlib
+pillow
+scikit-learn
+pandas
