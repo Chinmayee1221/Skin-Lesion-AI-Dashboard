@@ -1,5 +1,6 @@
 
 import streamlit as st
+import gdown
 import numpy as np
 import pandas as pd
 import cv2
@@ -32,27 +33,58 @@ UNET_PATH = MODEL_DIR / "skin_lesion_unet.keras"
 RF_PATH = MODEL_DIR / "skin_lesion_random_forest.pkl"
 
 # =====================================================
+# =====================================================
 # 2. LOAD TRAINED MODELS
 # =====================================================
 
+BASE_DIR = Path(__file__).parent
+
+MODEL_DIR = (
+    BASE_DIR / "project_outputs" /
+    "unet_results" / "saved_models"
+)
+MODEL_DIR.mkdir(parents=True, exist_ok=True)
+
+UNET_PATH = MODEL_DIR / "skin_lesion_unet.keras"
+RF_PATH = MODEL_DIR / "skin_lesion_random_forest.pkl"
+
+DRIVE_FILE_ID = "10mmXYtzYq-T6kxegbbjGdYqVJYilKD_O"
+
 @st.cache_resource
 def load_models():
+
+    # Download U-Net model from Google Drive if not available
+    if not UNET_PATH.exists():
+        gdown.download(
+            id=DRIVE_FILE_ID,
+            output=str(UNET_PATH),
+            quiet=False
+        )
+
+    if not UNET_PATH.exists() or UNET_PATH.stat().st_size < 1000000:
+        raise RuntimeError("U-Net model download failed.")
+
+    if not RF_PATH.exists():
+        raise FileNotFoundError(
+            f"Random Forest model not found: {RF_PATH}"
+        )
+
     unet = tf.keras.models.load_model(
         UNET_PATH,
         compile=False
     )
+
     rf = joblib.load(RF_PATH)
+
     return unet, rf
 
 try:
     unet_model, rf_model = load_models()
     models_loaded = True
-    model_error = None
 except Exception as e:
     models_loaded = False
-    model_error = str(e)
+    st.error(f"Model loading failed: {e}")
 
-# =====================================================
 # 3. FEATURE NAMES
 # =====================================================
 
